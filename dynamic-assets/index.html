@@ -5,7 +5,7 @@ h1{font-size:17px;margin:0 16px 0 0}a.tab{background:#2a2b31;color:#ddd;border:1
 a.tab.on{background:#0b5cad;border-color:#0b5cad;color:#fff}
 #g{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:10px;padding:14px 18px}
 .c{background:#222328;border-radius:8px;overflow:hidden;cursor:pointer}
-.c img{width:100%;aspect-ratio:1;object-fit:contain;background:#26262a;display:block}
+.c img,.c video{width:100%;aspect-ratio:1;object-fit:contain;background:#26262a;display:block}
 .c .m{padding:5px 8px;font-size:12px;color:#aaa;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #v{position:fixed;inset:0;z-index:5;background:rgba(0,0,0,.88);display:none;align-items:center;justify-content:center;flex-direction:column}#v.on{display:flex}
 #v video{max-width:92vw;max-height:82vh;background:#26262a;border-radius:6px}
@@ -26,7 +26,16 @@ function show(){
   document.title=t[2];
   g.innerHTML=items.filter(function(i){return i.k===t[1]}).map(function(i){return '<div class="c" data-n="'+i.n+'"><img loading="lazy" src="'+(i.i?"img/"+i.n+".webp":"")+'" alt=""><div class="m" title="'+esc(i.t||i.n)+'">'+i.n+(i.t?" · "+esc(i.t):"")+"</div></div>"}).join("");
   window.scrollTo(0,0);
+  if(io){io.disconnect();Array.prototype.forEach.call(g.children,function(c){io.observe(c)})}
 }
+// A card plays its video (muted, looping) while it is on screen; off screen it goes back to the picture.
+var io=("IntersectionObserver" in window)?new IntersectionObserver(function(es){es.forEach(function(e){
+  var c=e.target,p=c.firstChild,old=c.querySelector("video");
+  if(e.isIntersecting){if(old)return;var x=document.createElement("video");x.muted=true;x.loop=true;x.autoplay=true;x.playsInline=true;x.preload="auto";
+    x.poster=p.getAttribute("src");x.src="vid/"+c.dataset.n+".mp4";x.oncanplay=function(){p.style.display="none";x.style.display="block"};
+    x.style.display="none";c.insertBefore(x,p.nextSibling);x.play().catch(function(){})}
+  else if(old){old.pause();old.removeAttribute("src");old.load();c.removeChild(old);p.style.display="block"}
+})},{rootMargin:"150px"}):null;
 function shut(){v.classList.remove("on");vp.pause();vp.src=""}
 g.onclick=function(e){var c=e.target.closest(".c");if(!c)return;var i=items.find(function(x){return x.n===c.dataset.n});
   vp.src="vid/"+i.n+".mp4";vm.textContent=(i.t?i.t+"　":"")+ROOT+i.d;v.classList.add("on");vp.play().catch(function(){})};
